@@ -44,7 +44,7 @@ export function AppHeader() {
               className="flex items-center gap-1 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
             >
               <Code2 className="size-3.5 text-primary" aria-hidden />
-              تطوير: محمد
+              تطوير: محمد حسين
             </Link>
           </div>
         </div>
@@ -55,7 +55,7 @@ export function AppHeader() {
 }
 
 const tabClass =
-  "flex flex-1 flex-col items-center gap-1 rounded-2xl px-2 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-primary-soft data-[status=active]:text-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden";
+  "flex flex-1 flex-col items-center gap-1 rounded-2xl px-2 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-primary-soft data-[status=active]:text-primary";
 
 export function BottomNav() {
   return (
