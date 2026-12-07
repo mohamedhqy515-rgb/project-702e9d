@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Study rules (progress, streak, countdown, session rewards) are pure functions in `src/lib/study.ts`, tested in `src/test/study.test.ts`. Why: components stay thin and the rules stay testable.
+- Student data and the focus timer live in `StudyProvider` (`src/components/study-provider.tsx`), mounted in `__root.tsx`. Why: the timer must keep running across pages.
+- Data persists in browser localStorage (user's choice, no backend) and is read in `useEffect` after hydration; pages render `PageSkeleton` until `ready`. Why: avoids SSR hydration mismatches.
+- UI is Arabic, `dir="rtl"`; use logical utilities (`text-start`, `ms-`/`me-`). Header and bottom nav live in `src/components/app-shell.tsx`.
