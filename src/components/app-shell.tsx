@@ -39,10 +39,13 @@ export function AppHeader() {
           </span>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span className="font-display truncate text-lg font-bold text-foreground">رفيق التفوق</span>
-            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+            <Link
+              to="/admin"
+              className="flex items-center gap-1 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
+            >
               <Code2 className="size-3.5 text-primary" aria-hidden />
               تطوير: محمد
-            </span>
+            </Link>
           </div>
         </div>
         <ThemeToggle />

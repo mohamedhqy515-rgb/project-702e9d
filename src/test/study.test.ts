@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  attachmentError,
   completeSession,
   computeStreak,
   daysUntil,
   defaultData,
   minutesOn,
   progressPercent,
+  sameSubject,
   type Session,
 } from "@/lib/study";
 
@@ -45,6 +47,19 @@ describe("study rules", () => {
     const again = completeSession(after, 25, null, now, "y");
     expect(minutesOn(again.sessions, "2026-12-07")).toBe(70);
     expect(again.points).toBe(70);
+  });
+
+  it("accepts only images and PDF files up to 20 MB", () => {
+    expect(attachmentError("image/png", 1000)).toBeNull();
+    expect(attachmentError("application/pdf", 20 * 1024 * 1024)).toBeNull();
+    expect(attachmentError("application/zip", 1000)).toBe("type");
+    expect(attachmentError("application/pdf", 20 * 1024 * 1024 + 1)).toBe("size");
+  });
+
+  it("matches shared files to a subject by name, ignoring extra spaces", () => {
+    expect(sameSubject("الفيزياء", " الفيزياء ")).toBe(true);
+    expect(sameSubject("اللغة  العربية", "اللغة العربية")).toBe(true);
+    expect(sameSubject("الفيزياء", "الكيمياء")).toBe(false);
   });
 
   it("counts the days left until the exam and never goes negative", () => {

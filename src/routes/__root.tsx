@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppHeader, BottomNav } from "../components/app-shell";
 import { StudyProvider } from "../components/study-provider";
+import { supabase } from "../integrations/supabase/client";
 
 const DESCRIPTION = "رفيقك في المذاكرة وتنظيم الوقت لطلاب المرحلة الثانوية: عدّاد الامتحانات، المواد والمهام، ومؤقت التركيز.";
 // Applies the saved theme before the first paint so the page never flashes the wrong mode.
@@ -132,6 +133,17 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  // The one auth listener: refreshes cached data when the developer signs in or out.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

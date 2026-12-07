@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { PageSkeleton } from "@/components/app-shell";
+import { SubjectFiles } from "@/components/subject-files";
 import { useStudy } from "@/components/study-provider";
 import { progressPercent, type Subject } from "@/lib/study";
 import { cn } from "@/lib/utils";
@@ -137,6 +138,8 @@ function SubjectCard({ subject }: { subject: Subject }) {
               <Plus className="size-5" aria-hidden />
             </button>
           </form>
+
+          <SubjectFiles subject={subject} />
 
           <button
             type="button"

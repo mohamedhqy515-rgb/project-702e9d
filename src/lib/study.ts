@@ -1,6 +1,7 @@
 // Pure study rules (progress, streak, countdown, rewards). No browser APIs here.
 
 export type Task = { id: string; title: string; done: boolean };
+export type AttachmentKind = "exam" | "worksheet";
 export type Subject = { id: string; name: string; color: number; tasks: Task[] };
 export type Session = { id: string; date: string; minutes: number; subjectId: string | null };
 export type StudyData = {
@@ -16,8 +17,29 @@ export const POINTS_PER_MINUTE = 1;
 export const FOCUS_OPTIONS = [25, 45, 60] as const;
 export const BREAK_OPTIONS = [5, 10, 15] as const;
 export const SUBJECT_COLORS = 5;
+export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+export const ATTACHMENT_ACCEPT = "image/*,application/pdf";
+export const KIND_LABELS: Record<AttachmentKind, string> = { exam: "امتحان", worksheet: "ورقة عمل" };
 
-const DEFAULT_SUBJECTS = [
+/** Only images and PDF files up to 20 MB can be attached. */
+export function attachmentError(type: string, size: number): "type" | "size" | null {
+  if (!type.startsWith("image/") && type !== "application/pdf") return "type";
+  if (size > MAX_ATTACHMENT_BYTES) return "size";
+  return null;
+}
+
+/** Shared files belong to a student's subject when the subject names match, ignoring extra spaces. */
+export function sameSubject(a: string, b: string): boolean {
+  const clean = (v: string) => v.trim().replace(/\s+/g, " ");
+  return clean(a) === clean(b);
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} م.ب`;
+  return `${Math.max(1, Math.round(bytes / 1024))} ك.ب`;
+}
+
+export const DEFAULT_SUBJECTS = [
   "الرياضيات",
   "الفيزياء",
   "الكيمياء",
