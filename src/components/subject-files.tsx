@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { FileText, ImageIcon, Trash2, X } from "lucide-react";
-import { useState } from "react";
-import { sharedFilesQuery, type SharedFile } from "@/lib/materials";
+import { useState, type MouseEvent } from "react";
+import { savedFileUrl, sharedFilesQuery, type SharedFile } from "@/lib/materials";
 import { KIND_LABELS, formatBytes, sameSubject, type Subject } from "@/lib/study";
 
 const openClass =
@@ -18,6 +18,18 @@ export function SharedFileRow({
 }) {
   const [viewing, setViewing] = useState(false);
   const isImage = file.mimeType.startsWith("image/");
+
+  // Without internet the link cannot be reached, so open the copy saved on this device instead.
+  const openSaved = async (e: MouseEvent) => {
+    if (navigator.onLine || !file.url) return;
+    e.preventDefault();
+    const local = await savedFileUrl(file.url);
+    if (!local) {
+      window.alert("هذا الملف غير محفوظ على جهازك بعد. افتحه مرة واحدة والإنترنت متصل.");
+      return;
+    }
+    if (!window.open(local, "_blank")) window.location.href = local;
+  };
 
   const body = (
     <>
@@ -61,6 +73,7 @@ export function SharedFileRow({
           href={file.url ?? undefined}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={openSaved}
           aria-label={`فتح ${file.title}`}
           className={openClass}
         >

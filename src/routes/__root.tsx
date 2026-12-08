@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppHeader, BottomNav } from "../components/app-shell";
 import { StudyProvider } from "../components/study-provider";
+import { WelcomeModal } from "../components/welcome-modal";
+import { setupOfflineSupport } from "../lib/pwa";
 import { supabase } from "../integrations/supabase/client";
 
 const DESCRIPTION = "رفيقك في المذاكرة وتنظيم الوقت لطلاب المرحلة الثانوية: عدّاد الامتحانات، المواد والمهام، ومؤقت التركيز.";
@@ -90,7 +92,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "رفيق التفوق" },
       { name: "description", content: DESCRIPTION },
-      { name: "author", content: "محمد" },
+      { name: "author", content: "محمد حسين" },
+      { name: "theme-color", content: "#4f46e5" },
       { property: "og:title", content: "رفيق التفوق" },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
@@ -102,6 +105,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -145,6 +150,10 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
+  useEffect(() => {
+    void setupOfflineSupport();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
@@ -155,6 +164,7 @@ function RootComponent() {
             <Outlet />
           </main>
           <BottomNav />
+          <WelcomeModal />
         </div>
       </StudyProvider>
     </QueryClientProvider>

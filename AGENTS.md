@@ -35,3 +35,5 @@ use the editor.
 - Student data and the focus timer live in `StudyProvider` (`src/components/study-provider.tsx`), mounted in `__root.tsx`. Why: the timer must keep running across pages.
 - Data persists in browser localStorage (user's choice, no backend) and is read in `useEffect` after hydration; pages render `PageSkeleton` until `ready`. Why: avoids SSR hydration mismatches.
 - UI is Arabic, `dir="rtl"`; use logical utilities (`text-start`, `ms-`/`me-`). Header and bottom nav live in `src/components/app-shell.tsx`.
+- Offline support is `vite-plugin-pwa` (generateSW) in `vite.config.ts`; the worker is registered only by `src/lib/pwa.ts`, which refuses dev, iframes and Lovable preview hosts. Why: a worker in previews serves stale pages.
+- Shared files work offline through `src/lib/materials.ts`: the last list is kept in localStorage and files in the `subject-files` cache, matched ignoring the signed-link token. Why: signed links change on every load and POST requests cannot be cached by the worker.

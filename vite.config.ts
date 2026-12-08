@@ -8,11 +8,62 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    plugins: [
+      // Offline support. The worker is registered only by src/lib/pwa.ts, never in dev or previews.
+      VitePWA({
+        strategies: "generateSW",
+        registerType: "autoUpdate",
+        injectRegister: null,
+        manifest: false,
+        filename: "sw.js",
+        outDir: "dist/client",
+        devOptions: { enabled: false },
+        workbox: {
+          navigateFallback: null,
+          globPatterns: ["**/*.{js,css,png,svg,webmanifest}"],
+          runtimeCaching: [
+            {
+              // Pages: fresh from the network, the saved copy only when offline.
+              urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
+              handler: "NetworkFirst",
+            },
+            {
+              // Exams and worksheets: the link's token changes on every visit, so match the saved copy without it.
+              urlPattern: /^https:\/\/[^/]+\/storage\/v1\/object\/sign\/subject-files\//,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "subject-files",
+                matchOptions: { ignoreSearch: true },
+                cacheableResponse: { statuses: [0, 200] },
+                expiration: { maxEntries: 300 },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
+              handler: "StaleWhileRevalidate",
+              options: { cacheName: "font-styles" },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "font-files",
+                cacheableResponse: { statuses: [0, 200] },
+                expiration: { maxEntries: 30 },
+              },
+            },
+          ],
+        },
+      }),
+    ],
   },
 });

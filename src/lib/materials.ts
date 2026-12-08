@@ -4,6 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AttachmentKind } from "@/lib/study";
 
 export const FILES_BUCKET = "subject-files";
+// Offline copies: the last list goes to localStorage, the files to this cache (same name as in vite.config.ts).
+const FILES_CACHE = "subject-files";
+const LIST_KEY = "rafeeq-altafawwuq:shared-files";
 
 export type SharedFile = {
   id: string;
@@ -16,43 +19,95 @@ export type SharedFile = {
   url: string | null;
 };
 
+/** Saves every file on the device so it opens without internet. Only runs once the offline worker is active. */
+async function keepFilesOffline(files: SharedFile[]): Promise<void> {
+  if (typeof caches === "undefined" || !navigator.serviceWorker?.controller) return;
+  const cache = await caches.open(FILES_CACHE);
+  for (const file of files) {
+    if (!file.url || (await cache.match(file.url, { ignoreSearch: true }))) continue;
+    try {
+      const response = await fetch(file.url);
+      if (response.ok) await cache.put(file.url, response);
+    } catch {
+      // Left for the next visit with a connection.
+    }
+  }
+}
+
+/** A local link to the saved copy of a file, or null when it was never saved on this device. */
+export async function savedFileUrl(url: string): Promise<string | null> {
+  if (typeof caches === "undefined") return null;
+  const cache = await caches.open(FILES_CACHE);
+  const saved = await cache.match(url, { ignoreSearch: true });
+  if (!saved || saved.type === "opaque") return null;
+  return URL.createObjectURL(await saved.blob());
+}
+
+function readSavedList(): SharedFile[] | null {
+  try {
+    const raw = window.localStorage.getItem(LIST_KEY);
+    return raw ? (JSON.parse(raw) as SharedFile[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export const sharedFilesQuery = queryOptions({
   queryKey: ["subject-files"],
   staleTime: 30 * 60_000,
+  // Runs offline too, so the saved list can be shown instead of waiting for a connection.
+  networkMode: "always",
   queryFn: async (): Promise<SharedFile[]> => {
-    const { data, error } = await supabase
-      .from("subject_files")
-      .select("id, subject, kind, title, file_path, mime_type, size_bytes")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-
-    const urls = new Map<string, string>();
-    if (data.length > 0) {
-      // The bucket is private, so files are opened through links that expire after six hours.
-      const signed = await supabase.storage
-        .from(FILES_BUCKET)
-        .createSignedUrls(
-          data.map((row) => row.file_path),
-          6 * 60 * 60,
-        );
-      if (signed.error) throw signed.error;
-      for (const item of signed.data) {
-        if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+    try {
+      const files = await fetchSharedFiles();
+      try {
+        window.localStorage.setItem(LIST_KEY, JSON.stringify(files));
+      } catch {
+        // Storage full or blocked: the list still shows online.
       }
+      void keepFilesOffline(files);
+      return files;
+    } catch (error) {
+      const saved = readSavedList();
+      if (saved) return saved;
+      throw error;
     }
-
-    return data.map((row) => ({
-      id: row.id,
-      subject: row.subject,
-      kind: row.kind === "exam" ? "exam" : "worksheet",
-      title: row.title,
-      filePath: row.file_path,
-      mimeType: row.mime_type,
-      sizeBytes: row.size_bytes,
-      url: urls.get(row.file_path) ?? null,
-    }));
   },
 });
+
+async function fetchSharedFiles(): Promise<SharedFile[]> {
+  const { data, error } = await supabase
+    .from("subject_files")
+    .select("id, subject, kind, title, file_path, mime_type, size_bytes")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+
+  const urls = new Map<string, string>();
+  if (data.length > 0) {
+    // The bucket is private, so files are opened through links that expire after six hours.
+    const signed = await supabase.storage
+      .from(FILES_BUCKET)
+      .createSignedUrls(
+        data.map((row) => row.file_path),
+        6 * 60 * 60,
+      );
+    if (signed.error) throw signed.error;
+    for (const item of signed.data) {
+      if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+    }
+  }
+
+  return data.map((row) => ({
+    id: row.id,
+    subject: row.subject,
+    kind: row.kind === "exam" ? "exam" : "worksheet",
+    title: row.title,
+    filePath: row.file_path,
+    mimeType: row.mime_type,
+    sizeBytes: row.size_bytes,
+    url: urls.get(row.file_path) ?? null,
+  }));
+}
 
 export const authUserQuery = queryOptions({
   queryKey: ["auth-user"],

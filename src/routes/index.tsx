@@ -32,6 +32,34 @@ function Index() {
 
   return (
     <div className="space-y-4">
+      <section className="relative isolate overflow-hidden rounded-3xl shadow-(--shadow-soft)" data-testid="cover">
+        {/* The same picture, blurred, fills the banner behind the sharp copy. */}
+        <img
+          src="/icon-512.png"
+          alt=""
+          aria-hidden
+          width={512}
+          height={512}
+          className="absolute inset-0 -z-10 size-full scale-150 object-cover blur-2xl"
+        />
+        <div className="flex items-center gap-4 p-4 sm:gap-6 sm:p-6">
+          <img
+            src="/icon-512.png"
+            alt="صورة غلاف رفيق التفوق"
+            width={512}
+            height={512}
+            fetchPriority="high"
+            className="size-28 shrink-0 rounded-[1.75rem] shadow-lg sm:size-40"
+          />
+          <div className="min-w-0 text-primary-foreground">
+            <h1 className="font-display text-2xl font-bold drop-shadow-sm sm:text-3xl">رفيق التفوق</h1>
+            <p className="mt-1.5 text-sm leading-relaxed font-medium drop-shadow-sm sm:text-base">
+              رفيقك في المذاكرة وتنظيم الوقت
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section
         className="rounded-3xl p-5 text-primary-foreground shadow-(--shadow-soft)"
         style={{ background: "var(--gradient-primary)" }}
